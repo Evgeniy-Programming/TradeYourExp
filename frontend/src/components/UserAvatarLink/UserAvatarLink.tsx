@@ -24,19 +24,23 @@ const UserAvatarLink: React.FC<UserAvatarLinkProps> = ({
   const hasRating = typeof profileRaiting === 'number' && !Number.isNaN(profileRaiting);
 
   return (
-    <Link className={classNames(style.userAvatar, className)} to={`/profile/view/${profileId}`}>
-      <Avatar src={profileAvatar} username={username} size={size} />
-      {(username || hasRating) && (
-        <p className={style.userAvatar__username}>
-          {username}
-          {hasRating && (
-            <span className={style.userAvatar__rating}>
-              {profileRaiting.toFixed(2)} <span className={style.userAvatar__star}>★</span>
-            </span>
-          )}
-        </p>
+    <div className={classNames(style.userAvatar, className)}>
+      <Link className={style.userAvatar__profile} to={`/profile/view/${profileId}`}>
+        <Avatar src={profileAvatar} username={username} size={size} />
+        {username && <p className={style.userAvatar__username}>{username}</p>}
+      </Link>
+
+      {hasRating && (
+        <Link
+          className={style.userAvatar__rating}
+          to={`/profile/reviews/view/${username ?? profileId}`}
+          title="Отзывы"
+        >
+          <span className={style.userAvatar__star}>★</span>
+          <span className={style.userAvatar__value}>{profileRaiting.toFixed(2)}</span>
+        </Link>
       )}
-    </Link>
+    </div>
   );
 };
 
