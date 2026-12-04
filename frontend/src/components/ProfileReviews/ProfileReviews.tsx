@@ -60,10 +60,7 @@ export const ProfileReviews: React.FC = () => {
           Отзывы
           {reviews.length > 0 && <span className={style.reviews__count}>{reviews.length}</span>}
         </h2>
-        <AButtonSecondary
-          to={username ? `/profile/reviews/view/${username}` : '/profile/reviews'}
-          className={style.reviews__all}
-        >
+        <AButtonSecondary to={`/profile/reviews/view/${username}`} className={style.reviews__all}>
           Все отзывы
         </AButtonSecondary>
       </div>

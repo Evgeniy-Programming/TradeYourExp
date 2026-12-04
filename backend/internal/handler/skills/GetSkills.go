@@ -5,6 +5,7 @@ import (
 	"Trade-y-exp/internal/models"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/gin-gonic/gin"
@@ -16,13 +17,25 @@ import (
 // @Tags         skills
 // @Accept       json
 // @Produce      json
+// @Param        limit   path      string  true  "Лимит записей"
+// @Param        offset   query      string  true  "Порция записей"
 // @Success      200  {object}  models.ResponseApi "Вывод пользовательских скиллов"
 // @Failure      400  {object}  models.ResponseApi "Неверный формат"
 // @Failure      404  {object}  models.ResponseApi "Пользователь не найден"
 // @Router       /skills [get]
 func (h *Handler) GetSkills(ctx *gin.Context) {
 	requestID, _ := ctx.Get(contextkeys.RequestIDKey)
-	list, err := h.repo.Skills.GetAllSkills()
+	limit := ctx.Param("limit")
+	offset := ctx.Query("offset")
+	var pagg models.Paggination
+	if limit == "" || offset == "" {
+		pagg.Limit = 30
+		pagg.Offset = 0
+	} else {
+		pagg.Limit, _ = strconv.Atoi(limit)
+		pagg.Offset, _ = strconv.Atoi(offset)
+	}
+	list, err := h.repo.Skills.GetAllSkills(&pagg)
 	if err != nil {
 		ctx.JSON(http.StatusInternalServerError, models.ResponseApi{
 			Status:  false,
@@ -57,7 +70,11 @@ func (h *Handler) GetSkillByCategory(ctx *gin.Context) {
 	requestID, _ := ctx.Get(contextkeys.RequestIDKey)
 	category := ctx.Param("category")
 	if strings.TrimSpace(category) == "" {
-		skills, err := h.repo.Skills.GetAllSkills()
+		pagg := models.Paggination{
+			Limit:  30,
+			Offset: 0,
+		}
+		skills, err := h.repo.Skills.GetAllSkills(&pagg)
 		if err != nil {
 			ctx.JSON(http.StatusInternalServerError, models.ResponseApi{
 				Status:  false,
@@ -114,7 +131,11 @@ func (h *Handler) GetSkillByFilters(ctx *gin.Context) {
 
 	if strings.TrimSpace(search) == "" {
 		// Если строка пустая — возвращаем все записи
-		skills, err := h.repo.Skills.GetAllSkills()
+		pagg := models.Paggination{
+			Limit:  30,
+			Offset: 0,
+		}
+		skills, err := h.repo.Skills.GetAllSkills(&pagg)
 		if err != nil {
 			ctx.JSON(http.StatusInternalServerError, models.ResponseApi{
 				RequestID: fmt.Sprint(requestID),
