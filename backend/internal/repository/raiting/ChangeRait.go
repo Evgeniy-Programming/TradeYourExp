@@ -69,9 +69,9 @@ func (rr *RaitRepository) ChangeRait(ctx context.Context, request models.LogicRa
 	newRait := calculateRating(lastRaiting, request.Mark, bonus, currentCount)
 	newID := uuid.NewString()
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO raiting (id, received_id, sent_id, last_raiting, new_raiting, series)
-		VALUES ($1, $2, $3, $4, $5, NULL)`,
-		newID, request.ReceivedId, request.SentId, lastRaiting, newRait); err != nil {
+		INSERT INTO raiting (id, received_id, sent_id, last_raiting, new_raiting, series, addition)
+		VALUES ($1, $2, $3, $4, $5, NULL, $6)`,
+		newID, request.ReceivedId, request.SentId, lastRaiting, newRait, request.Addition); err != nil {
 		return err
 	}
 	if _, err := tx.ExecContext(ctx, `UPDATE users SET raiting = $1 WHERE id = $2`, newRait, request.ReceivedId); err != nil {

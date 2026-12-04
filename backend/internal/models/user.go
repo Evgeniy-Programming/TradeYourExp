@@ -17,14 +17,23 @@ type User struct {
 }
 
 type ProfileRequest struct {
-	ID         string  `json:"id"`
-	Username   string  `json:"username"`
-	Email      string  `json:"email"`
-	FirstName  string  `json:"firstName"`
-	LastName   string  `json:"lastName"`
-	SocialLink string  `json:"socialLink"`
-	CreatedAt  string  `json:"created_at"`
-	Raiting    float32 `json:"raiting"`
+	ID          string  `json:"id"`
+	Username    string  `json:"username"`
+	Email       string  `json:"email"`
+	FirstName   string  `json:"firstName"`
+	LastName    string  `json:"lastName"`
+	SocialLink  string  `json:"socialLink"`
+	CreatedAt   string  `json:"created_at"`
+	Raiting     float32 `json:"raiting"`
+	SkillStatus `json:"skill_status"`
+}
+
+type SkillStatus struct {
+	ActiveType   int `json:"active_type"`
+	FreezeType   int `json:"freeze_type"`
+	ClosedType   int `json:"closed_type"`
+	RejectedType int `json:"rejected_type"`
+	ResultActive int `json:"result_type"`
 }
 
 type LoginRequest struct {
