@@ -3,6 +3,12 @@
   gap: 8px;
   align-items: center;
 
+  &__profile {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
   &__username {
     display: inline-flex;
     gap: 6px;
@@ -31,5 +37,43 @@
 
   &:hover &__username {
     color: var(--color-text-link-hover);
+  }
+
+  &__rating {
+    display: inline-flex;
+    gap: 3px;
+    align-items: center;
+
+    padding: 1px 7px;
+    border: 1px solid #e8c547;
+    border-radius: 999px;
+
+    font-size: var(--font-size-small);
+    font-weight: var(--font-weight-bold);
+    color: #b8860b;
+    white-space: nowrap;
+
+    background-color: #fdf6d8;
+
+    transition:
+      background-color var(--transition-duration),
+      border-color var(--transition-duration),
+      color var(--transition-duration);
+
+    &:hover {
+      border-color: #b8860b;
+      color: #8a6508;
+      background-color: #fbecb0;
+    }
+  }
+
+  &__star {
+    font-size: 0.9em;
+    line-height: 1;
+    color: #e0a800;
+  }
+
+  &__value {
+    line-height: 1;
   }
 }
