@@ -59,7 +59,7 @@ func (h *Handler) Register(ctx *gin.Context) {
 				RequestID: fmt.Sprint(requestID),
 				Status:    false,
 				Error:     err.Error(),
-				Message:   "User exists",
+				Message:   "User is alredy exists (change your username)",
 			})
 			return
 		}

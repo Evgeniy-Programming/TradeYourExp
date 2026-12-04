@@ -10,17 +10,21 @@ import (
 	"strings"
 )
 
-func (sr *SkillRepository) GetAllSkills() ([]models.SkillFull, error) {
+func (sr *SkillRepository) GetAllSkills(pagg *models.Paggination) ([]models.SkillFull, error) {
+	if pagg.Limit < 1 || pagg.Limit > 100 {
+		pagg.Limit = 30
+	}
+	if pagg.Offset < 0 {
+		pagg.Offset = 0
+	}
+
 	rows, err := sr.db.Query(`
-		SELECT 
-			s.id, s.username, s.skill, s.exchange, s.category,
-			COALESCE(sd.description, '') as description,
-			COALESCE(sd.media, '') as media,
-			COALESCE(sd.created_at, s.created_at) as created_at
-		FROM skills s
-		LEFT JOIN skill_descriptions sd ON s.id = sd.skill_id
-		ORDER BY s.id DESC
-	`)
+        SELECT 
+            s.id, s.username, s.skill, s.exchange, s.category, s.raiting, s.created_at
+        FROM skills s
+        ORDER BY s.id DESC
+        LIMIT $1 OFFSET $2
+    `, pagg.Limit, pagg.Offset)
 	if err != nil {
 		return nil, err
 	}
@@ -29,12 +33,12 @@ func (sr *SkillRepository) GetAllSkills() ([]models.SkillFull, error) {
 	var res []models.SkillFull
 	for rows.Next() {
 		var s models.SkillFull
-		if err := rows.Scan(&s.ID, &s.Username, &s.Skill, &s.Exchange, &s.Category,
-			&s.Description, &s.Media, &s.CreatedAt); err == nil {
-			res = append(res, s)
+		if err := rows.Scan(&s.ID, &s.Username, &s.Skill, &s.Exchange, &s.Category, &s.Raiting, &s.CreatedAt); err != nil {
+			return nil, err
 		}
+		res = append(res, s)
 	}
-	return res, nil
+	return res, rows.Err()
 }
 
 func (sr *SkillRepository) GetSkillsByCategory(ctx context.Context, category string) ([]models.SkillFull, error) {
@@ -44,7 +48,7 @@ func (sr *SkillRepository) GetSkillsByCategory(ctx context.Context, category str
 
 	rows, err := sr.db.QueryContext(ctx, `
         SELECT 
-            s.id, s.username, s.skill, s.exchange, s.category,
+            s.id, s.username, s.skill, s.exchange, s.category, s.raiting,
             COALESCE(sd.description, '') as description,
             COALESCE(sd.media, '') as media,
             COALESCE(sd.created_at, s.created_at) as created_at
@@ -62,7 +66,7 @@ func (sr *SkillRepository) GetSkillsByCategory(ctx context.Context, category str
 	var skills []models.SkillFull
 	for rows.Next() {
 		var s models.SkillFull
-		if err := rows.Scan(&s.ID, &s.Username, &s.Skill, &s.Exchange, &s.Category,
+		if err := rows.Scan(&s.ID, &s.Username, &s.Skill, &s.Exchange, &s.Category, &s.Raiting,
 			&s.Description, &s.Media, &s.CreatedAt); err != nil {
 			return nil, err
 		}
@@ -88,7 +92,8 @@ func (sr *SkillRepository) GetSkillByFilters(ctx context.Context, search string)
 			COALESCE(sd.created_at, NOW()) as created_at,
 			s.skill, 
 			s.exchange, 
-			s.username, 
+			s.username,
+			s.raiting, 
 			s.category
 		FROM skills s
 		LEFT JOIN skill_descriptions sd ON s.id = sd.skill_id
@@ -118,6 +123,7 @@ func (sr *SkillRepository) GetSkillByFilters(ctx context.Context, search string)
 			&record.Skill,
 			&record.Exchange,
 			&record.Username,
+			&record.Raiting,
 			&record.Category,
 		); err != nil {
 			return nil, err
@@ -137,13 +143,13 @@ func (sr *SkillRepository) GetDescriptionBySkillID(ctx context.Context, skillID 
 	err := sr.db.QueryRowContext(ctx, `
         SELECT 
             sd.id, sd.skill_id, sd.description, sd.media, sd.created_at,
-            s.skill, s.exchange, s.username
+            s.skill, s.exchange, s.username, s.raiting
         FROM skill_descriptions sd
         JOIN skills s ON s.id = sd.skill_id
         WHERE sd.skill_id = $1
     `, skillID).Scan(
 		&desc.ID, &desc.SkillID, &desc.Description, &desc.Media, &desc.CreatedAt,
-		&desc.Skill, &desc.Exchange, &desc.Username,
+		&desc.Skill, &desc.Exchange, &desc.Username, &desc.Raiting,
 	)
 
 	if err == sql.ErrNoRows {
@@ -155,7 +161,7 @@ func (sr *SkillRepository) GetDescriptionBySkillID(ctx context.Context, skillID 
 func (sr *SkillRepository) GetAllDescriptions(ctx context.Context) ([]models.SkillDescription, error) {
 	rows, err := sr.db.QueryContext(ctx, `
         SELECT sd.id, sd.skill_id, sd.description, sd.media, sd.created_at,
-               s.skill, s.exchange, s.username
+               s.skill, s.exchange, s.username, s.raiting
         FROM skill_descriptions sd
         JOIN skills s ON s.id = sd.skill_id
         ORDER BY sd.created_at DESC
@@ -169,7 +175,7 @@ func (sr *SkillRepository) GetAllDescriptions(ctx context.Context) ([]models.Ski
 	for rows.Next() {
 		var d models.SkillDescription
 		if err := rows.Scan(&d.ID, &d.SkillID, &d.Description, &d.Media, &d.CreatedAt,
-			&d.Skill, &d.Exchange, &d.Username); err != nil {
+			&d.Skill, &d.Exchange, &d.Username, &d.Raiting); err != nil {
 			return nil, err
 		}
 		descs = append(descs, d)

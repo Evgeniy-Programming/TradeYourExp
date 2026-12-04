@@ -25,6 +25,7 @@ type SkillDescription struct {
 	Media       string    `json:"media,omitempty"`
 	Skill       string    `json:"skill,omitempty"`
 	Exchange    string    `json:"exchange,omitempty"`
+	Raiting     float32   `json:"raiting"`
 	Username    string    `json:"username,omitempty"`
 }
 
@@ -36,8 +37,9 @@ type SkillFull struct {
 	Category    string    `json:"category"`
 	Status      string    `json:"status"`
 	Contributer uuid.UUID `json:"contributer"`
-	Addition    string    `json:"addition"`
-	Description string    `json:"description"`
+	Addition    string    `json:"addition,omitempty"`
+	Description string    `json:"description,omitempty"`
+	Raiting     float32   `json:"raiting"`
 	CreatedAt   time.Time `json:"created_at"`
 	Media       string    `json:"media,omitempty"`
 }
