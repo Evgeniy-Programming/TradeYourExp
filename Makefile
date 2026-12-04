@@ -40,6 +40,7 @@ install-deps: tidy
 	@go get go.uber.org/mock/mockgen@latest
 
 swag-gen:
+	@cd backend
 	@swag init -d ./cmd,internal,internal/models -o ./docs
 
 .PHONY: up down logs run tidy install-deps migrate-up publish start

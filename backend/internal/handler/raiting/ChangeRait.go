@@ -26,6 +26,7 @@ func (h *Handler) ChangeRait(ctx *gin.Context) {
 	var req struct {
 		ReceivedId string `json:"received_id" binding:"required"`
 		Mark       int    `json:"mark" binding:"required"`
+		Addition   string `json:"addition" binding:"required"`
 	}
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, models.ResponseApi{
@@ -40,6 +41,7 @@ func (h *Handler) ChangeRait(ctx *gin.Context) {
 		ReceivedId: req.ReceivedId,
 		SentId:     sentId.(string),
 		Mark:       req.Mark,
+		Addition:   req.Addition,
 	}
 
 	err := h.repo.Raiting.ChangeRait(ctx.Request.Context(), request)

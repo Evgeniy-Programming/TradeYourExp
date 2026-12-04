@@ -473,6 +473,22 @@ const docTemplate = `{
                     "skills"
                 ],
                 "summary": "Вывести все скиллы",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Лимит записей",
+                        "name": "limit",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Порция записей",
+                        "name": "offset",
+                        "in": "query",
+                        "required": true
+                    }
+                ],
                 "responses": {
                     "200": {
                         "description": "Вывод пользовательских скиллов",
@@ -1304,6 +1320,9 @@ const docTemplate = `{
         "models.RaitRequest": {
             "type": "object",
             "properties": {
+                "addition": {
+                    "type": "string"
+                },
                 "mark": {
                     "type": "integer"
                 },
@@ -1406,6 +1425,9 @@ const docTemplate = `{
                 },
                 "media": {
                     "type": "string"
+                },
+                "raiting": {
+                    "type": "number"
                 },
                 "skill": {
                     "type": "string"
