@@ -20,8 +20,8 @@ func (sr *SkillRepository) GetAllSkills(pagg *models.Paggination) ([]models.Skil
 
 	rows, err := sr.db.Query(`
         SELECT 
-            s.id, s.username, s.skill, s.exchange, s.category, s.raiting, s.created_at
-        FROM skills s
+            s.id, s.username, s.skill, s.exchange, s.category, u.raiting, s.created_at
+        FROM skills s JOIN users u ON s.username = u.username WHERE s.status = 'active' OR s.status = 'pending'
         ORDER BY s.id DESC
         LIMIT $1 OFFSET $2
     `, pagg.Limit, pagg.Offset)

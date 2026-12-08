@@ -16,7 +16,7 @@ func (r *RaitRepository) GetRaitHistory(id string) ([]models.Raiting, error) {
 	for rows.Next() {
 		var rait models.Raiting
 		if err := rows.Scan(&rait.Id, &rait.ReceivedId, &rait.SentId, &rait.LastRait,
-			&rait.NewRait, &rait.CreatedAt); err != nil {
+			&rait.NewRait, &rait.CreatedAt, &rait.Addition); err != nil {
 			return nil, err
 		}
 		res = append(res, rait)
