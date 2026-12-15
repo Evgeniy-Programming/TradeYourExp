@@ -43,7 +43,7 @@ func (r *Repository) GetMyProfile(userId string) (*models.ProfileRequest, error)
 	u.ClosedType = closed
 	u.RejectedType = rejected
 
-	u.ResultActive = int(closed / (active + freeze + closed + rejected) * 100)
+	u.ResultActive = int(closed / (closed + rejected) * 100)
 
 	return u, err
 }
@@ -72,7 +72,7 @@ func (r *Repository) GetProfile(username string) (*models.ProfileRequest, error)
 	u.ClosedType = closed
 	u.RejectedType = rejected
 
-	u.ResultActive = int(closed / (active + freeze + closed + rejected) * 100)
+	u.ResultActive = int(closed / (closed + rejected) * 100)
 	return u, err
 }
 
