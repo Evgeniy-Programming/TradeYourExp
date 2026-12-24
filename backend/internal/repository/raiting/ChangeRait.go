@@ -94,24 +94,25 @@ func calculateRating(previous float64, mark int, bonus float64, currentCount int
 	return (previousSum + float64(mark) + bonus) / float64(currentCount+1)
 }
 
-// getStreakBonus подсчет бонус за серию голосов. Если предыдущий голос был того же типа, что и текущий, то бонус увеличивается на 1% за каждый голос в серии. Если предыдущий голос был другого типа, то бонус сбрасывается до 0.
+// getStreakBonus начисляет бонус со второй одинаковой оценки 4 или 5 подряд.
+// Первая подходящая оценка запоминается в Redis без начисления бонуса.
 func (rr *RaitRepository) getStreakBonus(ctx context.Context, tx *sql.Tx, userID string, newMark int) (float64, int, error) {
+	if newMark != 4 && newMark != 5 {
+		return 0, 0, nil
+	}
 	data, err := rr.redis.HGetAll(ctx, rr.streakPrefix+userID).Result()
 	if err != nil {
 		return 0, 0, err
 	}
-	series := 1
+	var lastMark, count int
 	if len(data) > 0 {
-		lastMark, err := strconv.Atoi(data["last_mark"])
+		lastMark, err = strconv.Atoi(data["last_mark"])
 		if err != nil {
 			return 0, 0, errors.New("invalid Redis last_mark: " + err.Error())
 		}
-		count, err := strconv.Atoi(data["count"])
+		count, err = strconv.Atoi(data["count"])
 		if err != nil || count < 1 {
 			return 0, 0, errors.New("invalid Redis streak count")
-		}
-		if lastMark == newMark {
-			series = count + 1
 		}
 	} else {
 		var saved sql.NullInt64
@@ -121,11 +122,27 @@ func (rr *RaitRepository) getStreakBonus(ctx context.Context, tx *sql.Tx, userID
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return 0, 0, err
 		}
-		if saved.Valid && saved.Int64 > 0 {
-			series = int(saved.Int64) + 1
+		if saved.Valid && saved.Int64 >= 2 {
+			lastMark = newMark
+			count = int(saved.Int64)
 		}
 	}
-	return float64(series) / 100, series, nil
+	bonus, series := calculateStreakBonus(lastMark, count, newMark)
+	return bonus, series, nil
+}
+
+func calculateStreakBonus(lastMark, count, newMark int) (float64, int) {
+	if newMark != 4 && newMark != 5 {
+		return 0, 0
+	}
+	series := 1
+	if lastMark == newMark && count > 0 {
+		series = count + 1
+	}
+	if series < 2 {
+		return 0, series
+	}
+	return float64(series) / 100, series
 }
 
 const (

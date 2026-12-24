@@ -20,8 +20,20 @@ func (rr *RaitRepository) saveStreak(ctx context.Context, userID, ratingID strin
 	pendingKey := rr.streakPrefix + "pending:" + userID
 	data := map[string]interface{}{"last_mark": mark, "count": count, "rating_id": ratingID}
 	_, err := rr.redis.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
+		if count == 0 {
+			// Оценки вне 4 и 5 прерывают серию, включая ожидающую фиксации копию.
+			pipe.Del(ctx, activeKey, pendingKey)
+			pipe.ZRem(ctx, rr.streakPrefix+"expires", userID)
+			return nil
+		}
 		pipe.HSet(ctx, activeKey, data)
 		pipe.Expire(ctx, activeKey, streakTimeout)
+		if count == 1 {
+			// Первая оценка нужна для следующего сравнения, но ещё не образует серию.
+			pipe.Del(ctx, pendingKey)
+			pipe.ZRem(ctx, rr.streakPrefix+"expires", userID)
+			return nil
+		}
 		pipe.HSet(ctx, pendingKey, map[string]interface{}{"count": count, "rating_id": ratingID})
 		pipe.ZAdd(ctx, rr.streakPrefix+"expires", redis.Z{
 			Score: float64(time.Now().Add(streakTimeout).UnixMilli()), Member: userID,
@@ -62,17 +74,20 @@ func (rr *RaitRepository) persistExpiredStreak(ctx context.Context, userID strin
 	if err != nil || count < 1 {
 		return errors.New("invalid pending streak count")
 	}
-	result, err := rr.db.ExecContext(ctx, `UPDATE raiting SET series = $1 WHERE id = $2 AND received_id = $3`,
-		count, data["rating_id"], userID)
-	if err != nil {
-		return err
-	}
-	updated, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-	if updated != 1 {
-		return fmt.Errorf("session history row %s not found", data["rating_id"])
+	// Старые pending-копии могли содержать одиночную оценку: её не фиксируем как серию.
+	if count >= 2 {
+		result, err := rr.db.ExecContext(ctx, `UPDATE raiting SET series = $1 WHERE id = $2 AND received_id = $3`,
+			count, data["rating_id"], userID)
+		if err != nil {
+			return err
+		}
+		updated, err := result.RowsAffected()
+		if err != nil {
+			return err
+		}
+		if updated != 1 {
+			return fmt.Errorf("session history row %s not found", data["rating_id"])
+		}
 	}
 	_, err = rr.redis.TxPipelined(ctx, func(pipe redis.Pipeliner) error {
 		pipe.Del(ctx, pendingKey)
