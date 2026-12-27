@@ -3,8 +3,10 @@ package contribute
 import (
 	"Trade-y-exp/internal/contextkeys"
 	"Trade-y-exp/internal/models"
+	"errors"
 	"fmt"
 	"net/http"
+	"sync"
 
 	"github.com/gin-gonic/gin"
 )
@@ -57,24 +59,51 @@ func (ch *ContributeHandler) ActivateContribute(ctx *gin.Context) {
 // @Tags         contribute
 // @Accept       json
 // @Produce      json
-// @Param        skill_id   path      string  true  "ID запроса"
+// @Param input body models.RaitRequest true "Данные для закрытия обмена"
 // @Success      201  {object}  models.ResponseApi  "Принудительная отмена успешна"
 // @Failure      404  {object}  models.ResponseApi  "Неверный формат ID"
 // @Failure      500  {object}  models.ResponseApi  "Запрос не найден"
-// @Router       /skills/contribute/reject/{skill_id} [patch]
+// @Router       /skills/contribute/reject/ [patch]
 func (ch *ContributeHandler) RejectedContribute(ctx *gin.Context) {
 	requestID, _ := ctx.Get(contextkeys.RequestIDKey)
-	id := ctx.Param("skill_id")
-	if id == "" {
+	sentId, _ := ctx.Get(contextkeys.UserIDKey)
+	var req struct {
+		ReceivedId string `json:"received_id" binding:"required"`
+		Mark       int    `json:"mark" binding:"required"`
+		Addition   string `json:"addition" binding:"required"`
+		SkillID    string `json:"skill_id" binding:"required"`
+	}
+	var wg sync.WaitGroup
+	var errReject, errRait error
+	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, models.ResponseApi{
 			RequestID: fmt.Sprint(requestID),
 			Status:    false,
-			Message:   "Skill is required",
+			Error:     err.Error(),
+			Message:   "Bad request",
 		})
 		return
 	}
 
-	if err := ch.repo.Skills.RejectSkill(ctx, id); err != nil {
+	wg.Add(2)
+	go func() {
+		defer wg.Done()
+		errReject = ch.repo.Skills.RejectSkill(ctx, req.SkillID)
+	}()
+	go func() {
+		defer wg.Done()
+		errRait = ch.repo.Raiting.ChangeRait(ctx, models.LogicRaitRequest{
+			ReceivedId: req.ReceivedId,
+			SentId:     sentId.(string),
+			Addition:   req.Addition,
+			SkillID:    req.SkillID,
+			Mark:       req.Mark,
+		})
+	}()
+
+	wg.Wait()
+
+	if err := errors.Join(errReject, errRait); err != nil {
 		ctx.JSON(http.StatusInternalServerError, models.ResponseApi{
 			RequestID: fmt.Sprint(requestID),
 			Status:    false,
@@ -83,11 +112,12 @@ func (ch *ContributeHandler) RejectedContribute(ctx *gin.Context) {
 		})
 		return
 	}
+
 	responseApi := models.ResponseApi{
 		RequestID: fmt.Sprint(requestID),
 		Status:    true,
 		Message:   "Successfull forced cancellation",
-		Result:    id,
+		Result:    req,
 	}
 	ctx.JSON(http.StatusCreated, responseApi)
 }
