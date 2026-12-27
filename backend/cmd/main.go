@@ -137,7 +137,7 @@ func main() {
 					contribute.PATCH("/:skill_id", h.Skills.ContributeSkill)
 					contribute.PATCH("/approve/:skill_id", h.Skills.ApproveContribute)
 					contribute.PATCH("/decline/:skill_id", h.Skills.ActivateContribute)
-					contribute.PATCH("/reject/:skill_id", h.Skills.RejectedContribute)
+					contribute.PATCH("/reject/", h.Skills.RejectedContribute)
 					contribute.PATCH("/close/:skill_id", h.Skills.ClosedContribute)
 				}
 			}

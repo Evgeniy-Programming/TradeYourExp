@@ -20,8 +20,10 @@ func (sr *SkillRepository) GetAllSkills(pagg *models.Paggination) ([]models.Skil
 
 	rows, err := sr.db.Query(`
         SELECT 
-            s.id, s.username, s.skill, s.exchange, s.category, u.raiting, s.created_at
-        FROM skills s JOIN users u ON s.username = u.username WHERE s.status = 'active' OR s.status = 'pending'
+            s.id, s.username, s.skill, s.exchange, s.category, COALESCE(u.raiting, 0), s.created_at
+        FROM skills s
+        LEFT JOIN users u ON s.username = u.username
+        WHERE s.status IN ('active', 'pending')
         ORDER BY s.id DESC
         LIMIT $1 OFFSET $2
     `, pagg.Limit, pagg.Offset)
@@ -30,7 +32,7 @@ func (sr *SkillRepository) GetAllSkills(pagg *models.Paggination) ([]models.Skil
 	}
 	defer rows.Close()
 
-	var res []models.SkillFull
+	res := make([]models.SkillFull, 0)
 	for rows.Next() {
 		var s models.SkillFull
 		if err := rows.Scan(&s.ID, &s.Username, &s.Skill, &s.Exchange, &s.Category, &s.Raiting, &s.CreatedAt); err != nil {

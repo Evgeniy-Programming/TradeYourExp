@@ -37,13 +37,7 @@ var ErrSkillTransition = errors.New(
 )
 
 // changeStatus меняет статус и при необходимости очищает contributor
-func (sr *SkillRepository) changeStatus(
-	ctx context.Context,
-	skillID int,
-	fromStatus string,
-	toStatus string,
-	clearContributor bool,
-) error {
+func (sr *SkillRepository) changeStatus(ctx context.Context, skillID int, fromStatus string, toStatus string, clearContributor bool) error {
 	if skillID == 0 {
 		return errors.New("skillId is empty")
 	}

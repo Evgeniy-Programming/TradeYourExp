@@ -26,6 +26,8 @@ definitions:
         type: integer
       received_id:
         type: string
+      skill_id:
+        type: string
     type: object
   models.RegisterRequest:
     properties:
@@ -646,17 +648,18 @@ paths:
       summary: Отклонение совместной коммуникации
       tags:
       - contribute
-  /skills/contribute/reject/{skill_id}:
+  /skills/contribute/reject/:
     patch:
       consumes:
       - application/json
       description: Одностороннее принудительное отклонение (freeze -> rejected)
       parameters:
-      - description: ID запроса
-        in: path
-        name: skill_id
+      - description: Данные для закрытия обмена
+        in: body
+        name: input
         required: true
-        type: string
+        schema:
+          $ref: '#/definitions/models.RaitRequest'
       produces:
       - application/json
       responses:

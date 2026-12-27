@@ -643,7 +643,7 @@ const docTemplate = `{
                 }
             }
         },
-        "/skills/contribute/reject/{skill_id}": {
+        "/skills/contribute/reject/": {
             "patch": {
                 "description": "Одностороннее принудительное отклонение (freeze -\u003e rejected)",
                 "consumes": [
@@ -658,11 +658,13 @@ const docTemplate = `{
                 "summary": "Принудительная отмена взаимодействия",
                 "parameters": [
                     {
-                        "type": "string",
-                        "description": "ID запроса",
-                        "name": "skill_id",
-                        "in": "path",
-                        "required": true
+                        "description": "Данные для закрытия обмена",
+                        "name": "input",
+                        "in": "body",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#/definitions/models.RaitRequest"
+                        }
                     }
                 ],
                 "responses": {
@@ -1327,6 +1329,9 @@ const docTemplate = `{
                     "type": "integer"
                 },
                 "received_id": {
+                    "type": "string"
+                },
+                "skill_id": {
                     "type": "string"
                 }
             }

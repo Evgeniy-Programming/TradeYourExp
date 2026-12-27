@@ -27,6 +27,7 @@ func (h *Handler) ChangeRait(ctx *gin.Context) {
 		ReceivedId string `json:"received_id" binding:"required"`
 		Mark       int    `json:"mark" binding:"required"`
 		Addition   string `json:"addition" binding:"required"`
+		SkillID    string `json:"skill_id" binding:"required"`
 	}
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, models.ResponseApi{
@@ -80,6 +81,7 @@ func (h *Handler) UpdateRait(ctx *gin.Context) {
 	var req struct {
 		ReceivedId string `json:"received_id" binding:"required"`
 		Mark       int    `json:"mark" binding:"required"`
+		SkillID    int    `json:"skill_id" binding:"required"`
 	}
 	if err := ctx.ShouldBindJSON(&req); err != nil {
 		ctx.JSON(http.StatusBadRequest, models.ResponseApi{
